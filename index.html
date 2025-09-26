@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Calculadora Minimalista</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bitcount+Single:wght@100..900&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#f6f7f9;
+      --panel:#ffffff;
+      --accent:#111827;
+      --muted:#6b7280;
+      --glass: rgba(0,0,0,0.04);
+      --radius:12px;
+      font-family: "Bitcount Single", system-ui;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;}
+    body{
+      margin:0;
+      background:linear-gradient(180deg,var(--bg),#eef2f6 70%);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+      color:var(--accent);
+    }
+
+    .calculator{
+      width:320px;
+      max-width:96vw;
+      background-color: black;
+      border-radius:var(--radius);
+      box-shadow:0 6px 20px rgba(16,24,40,0.08);
+      overflow:hidden;
+      border:1px solid var(--glass);
+    }
+
+    .display{
+      padding:20px;
+      background:transparent;
+      border: solid red 2px;
+      border-radius: 10px;
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+    }
+
+    .expression{
+        font-family: "Bitcount Single", system-ui;
+      font-size:20px;
+      font-weight: 300;
+      color: red;
+      min-height:18px;
+      word-break:break-all;
+    }
+
+    .result{
+        font-family: "Bitcount Single", system-ui;
+      font-size:28px;
+      font-weight:300;
+      text-align:right;
+      letter-spacing:0.4px;
+      color: red;
+    }
+
+    .pad{
+      display:grid;
+      grid-template-columns:repeat(4,1fr);
+      gap:10px;
+      padding:18px;
+      background:transparent;
+    }
+
+    button{
+        font-family: "Bitcount Single", system-ui;
+      appearance:none;
+      border:0;
+      background:transparent;
+      padding:14px 12px;
+      border-radius:50px;
+      font-size:20px;
+      font-weight: 330;
+      cursor:pointer;
+      transition:all .12s ease;
+      box-shadow:inset 0 -1px 0 rgba(167, 7, 7, 0.02);
+    }
+
+    button.key{
+      background-color: #ffffff;
+      border:1px solid rgba(0,0,0,0.03);
+      color:var(--accent);
+    }
+
+    button.op{
+      background-color: red;
+      color:#fff;
+      font-weight:350;
+      
+    }
+
+    button.equal{
+      grid-column:span 2;
+      background-color: red;
+      color:white;
+      font-weight:700;
+    }
+
+    button:active{transform:translateY(1px) scale(.999)}
+
+    @media (max-width:360px){
+      .result{font-size:24px}
+      button{padding:12px}
+    }
+  </style>
+</head>
+<body>
+  <main class="calculator" role="application" aria-label="Calculadora minimalista">
+    <section class="display">
+      <div id="expression" class="expression" aria-live="polite"></div>
+      <div id="result" class="result" aria-live="polite">0</div>
+    </section>
+
+    <section class="pad" role="group" aria-label="Teclado de la calculadora">
+      <button class="key" data-action="clear" aria-label="Limpiar">C</button>
+      <button class="key" data-action="back" aria-label="Borrar">Del</button>
+      <button class="key" data-value="%" aria-label="Porcentaje">%</button>
+      <button class="op" data-value="/" aria-label="Dividir">÷</button>
+
+      <button class="key" data-value="7">7</button>
+      <button class="key" data-value="8">8</button>
+      <button class="key" data-value="9">9</button>
+      <button class="op" data-value="*" aria-label="Multiplicar">×</button>
+
+      <button class="key" data-value="4">4</button>
+      <button class="key" data-value="5">5</button>
+      <button class="key" data-value="6">6</button>
+      <button class="op" data-value="-" aria-label="Restar">−</button>
+
+      <button class="key" data-value="1">1</button>
+      <button class="key" data-value="2">2</button>
+      <button class="key" data-value="3">3</button>
+      <button class="op" data-value="+" aria-label="Sumar">+</button>
+
+      <button class="key" data-value="0" style="grid-column:span 2">0</button>
+      <button class="key" data-value=".">.</button>
+      <button class="equal" data-action="equals" aria-label="Igual">=</button>
+    </section>
+
+    
+  </main>
+
+  <script>
+    (function(){
+      const exprEl = document.getElementById('expression');
+      const resultEl = document.getElementById('result');
+      let expression = '';
+
+      function updateDisplay(){
+  exprEl.textContent = expression || '\u00A0'; // mantiene altura
+
+  // Evitamos calcular si termina en operador o si la expresión está vacía
+  if (!expression || /[+\-*/%]$/.test(expression)) {
+    resultEl.textContent = '0';
+  } else {
+    const computed = computeSafe(expression);
+    resultEl.textContent = computed || '0';
+  }
+}
+
+
+      function append(value){
+        // Prevent multiple leading zeros
+        if(value === '0' && expression === '0') return;
+        // Replace a leading zero before a number
+        if(/^[0]$/.test(expression) && /[0-9]/.test(value)){
+          expression = value; updateDisplay(); return;
+        }
+        expression += value;
+        updateDisplay();
+      }
+
+      function backspace(){
+        expression = expression.slice(0, -1);
+        updateDisplay();
+      }
+
+      function clearAll(){ expression = ''; updateDisplay(); }
+
+      function computeSafe(expr){
+        if(!expr) return '';
+        // Allow only digits, operators, parentheses, dot and spaces
+        if(!/^[0-9+\-*/().%\s]+$/.test(expr)) return 'Error';
+        try{
+          // Replace percentage: e.g. "50%" -> "(50/100)"
+          const normalized = expr.replace(/(\d+(?:\.\d+)?)%/g, '($1/100)');
+          // Use Function for evaluation but wrapped to avoid access to global scope
+          const fn = new Function('return (' + normalized + ')');
+          const val = fn();
+          if(!isFinite(val)) return 'Error';
+          // Trim trailing .0
+          return String(Math.round((val + Number.EPSILON) * 1e12)/1e12);
+        }catch(e){
+          return 'Error';
+        }
+      }
+
+      // Button handling
+      document.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', ()=>{
+          const v = btn.dataset.value;
+          const action = btn.dataset.action;
+          if(action === 'clear') return clearAll();
+          if(action === 'back') return backspace();
+          if(action === 'equals'){
+            const computed = computeSafe(expression);
+            if(computed === 'Error'){
+              resultEl.textContent = 'Error';
+            }else{
+              expression = String(computed);
+              updateDisplay();
+            }
+            return;
+          }
+          if(v) append(v);
+        });
+      });
+
+      // Keyboard support
+      window.addEventListener('keydown', (e)=>{
+        if(e.key === 'Enter'){
+          e.preventDefault();
+          const computed = computeSafe(expression);
+          if(computed !== 'Error') expression = String(computed);
+          updateDisplay();
+          return;
+        }
+        if(e.key === 'Backspace') { e.preventDefault(); backspace(); return; }
+        if(e.key === 'Escape') { e.preventDefault(); clearAll(); return; }
+        // Accept digits and operators
+        if(/^[0-9+\-*/().%]$/.test(e.key)){
+          e.preventDefault(); append(e.key);
+        }
+      });
+
+      // Initialize
+      updateDisplay();
+    })();
+  </script>
+</body>
+</html>
